@@ -2,6 +2,8 @@
 
 See your back/forward history as a list in the sidebar, and jump straight to any note in it.
 
+![Screenshot](assets/screenshot.png)
+
 - **Visible history**: a sidebar panel shows the notes you can go back to, the current note and the notes you can go forward to.
 - **Jump anywhere**: click any entry to go there in one step; the entries in between move to the other side of the stack, as with repeated Back or Forward.
 - **Toggle previous note**: switch between the current note and the one before it. Repeated toggling does not pile up history, and if the other note is already open in a tab, that tab is focused with its scroll position and view mode.
