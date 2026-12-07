@@ -801,6 +801,12 @@ module.exports = class NavigationStackPlugin extends Plugin {
     if (!explorerView || typeof explorerView.revealInFolder !== "function") {
       return;
     }
+    // Only sync when the File Explorer is already on screen: revealing brings its
+    // tab to the front, which would hide this panel when both share a sidebar.
+    const el = explorerView.containerEl;
+    if (!el || !el.isConnected || el.offsetParent === null) {
+      return;
+    }
 
     try {
       await explorerView.revealInFolder(file);
