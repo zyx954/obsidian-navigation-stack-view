@@ -1,6 +1,6 @@
 {
   "name": "navigation-stack-view",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Show your back/forward navigation history as a clickable stack in the sidebar, jump to any entry, and toggle between the last two notes.",
   "main": "main.js",
   "private": true,

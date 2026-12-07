@@ -159,6 +159,27 @@ function entryFromMarkdownPath(path, vault) {
   };
 }
 
+/** Resolves after `count` animation frames, or after a short timeout when frames are paused (hidden window). */
+function waitForNextFrames(count) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    const step = (remaining) => {
+      if (remaining <= 0) {
+        finish();
+        return;
+      }
+      window.requestAnimationFrame(() => step(remaining - 1));
+    };
+    step(count);
+    window.setTimeout(finish, 200);
+  });
+}
+
 function isNavigableLeaf(leaf) {
   const viewType = leaf?.view?.getViewType?.();
   return NAVIGABLE_VIEW_TYPES.has(viewType);
@@ -311,8 +332,12 @@ class NavigationStackView extends ItemView {
       const item = body.createDiv({
         cls: `navigation-stack-view__item${options.current ? " navigation-stack-view__current" : ""}`
       });
-      const button = item.createEl("button", {
-        cls: "navigation-stack-view__item-button"
+      // A div with role="button" rather than a <button>: Obsidian's global
+      // button styles (fixed height, centred text, filled background) would
+      // otherwise clip the two-line title/path layout.
+      const button = item.createDiv({
+        cls: "navigation-stack-view__item-button",
+        attr: { role: "button", tabindex: "0" }
       });
 
       button.createDiv({
@@ -326,6 +351,12 @@ class NavigationStackView extends ItemView {
 
       setTooltip(button, entry.subtitle);
       button.addEventListener("click", () => options.onClick(entry));
+      button.addEventListener("keydown", (evt) => {
+        if (evt.key === "Enter" || evt.key === " ") {
+          evt.preventDefault();
+          options.onClick(entry);
+        }
+      });
     });
   }
 }
@@ -764,7 +795,7 @@ module.exports = class NavigationStackPlugin extends Plugin {
     return this.app.workspace.getLeaf("tab");
   }
 
-  async revealMarkdownInFileExplorer(file) {
+  async revealMarkdownInFileExplorer(file, noteLeaf) {
     const explorerLeaf = this.app.workspace.getLeavesOfType("file-explorer")[0];
     const explorerView = explorerLeaf?.view;
     if (!explorerView || typeof explorerView.revealInFolder !== "function") {
@@ -775,6 +806,16 @@ module.exports = class NavigationStackPlugin extends Plugin {
       await explorerView.revealInFolder(file);
     } catch (error) {
       console.error("Navigation Stack View: failed to sync File Explorer selection", error);
+      return;
+    }
+
+    // File Explorer activates its own leaf on the next frame after revealing a
+    // file. Hand focus back to the note so typing goes to the editor and later
+    // file-open events keep being recorded, unless the user moved on meanwhile.
+    if (!noteLeaf) return;
+    await waitForNextFrames(2);
+    if (this.app.workspace.activeLeaf === explorerLeaf) {
+      this.app.workspace.setActiveLeaf(noteLeaf, { focus: true });
     }
   }
 
@@ -919,6 +960,43 @@ module.exports = class NavigationStackPlugin extends Plugin {
       ) ?? null;
   }
 
+  /**
+   * Rearranges the stacks for a toggle to `target` and returns the entry to
+   * restore. When the target is already in the history (for example after a
+   * jump from the sidebar), move along the stacks as a jump would, so that the
+   * current note never ends up both current and in Back/Forward, and repeated
+   * toggling does not pile A, B, A, B into the history.
+   */
+  moveStacksToward(target) {
+    const findNearest = (stack) => {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].key === target.key) return i;
+      }
+      return -1;
+    };
+
+    const backIndex = findNearest(this.backStack);
+    if (backIndex !== -1) {
+      const found = this.backStack[backIndex];
+      const newerBackEntries = this.backStack.slice(backIndex + 1);
+      this.backStack = this.backStack.slice(0, backIndex);
+      this.forwardStack = this.forwardStack.concat([this.currentEntry, ...newerBackEntries.reverse()]);
+      return found;
+    }
+
+    const forwardIndex = findNearest(this.forwardStack);
+    if (forwardIndex !== -1) {
+      const found = this.forwardStack[forwardIndex];
+      const nearerForwardEntries = this.forwardStack.slice(forwardIndex + 1);
+      this.forwardStack = this.forwardStack.slice(0, forwardIndex);
+      this.backStack = this.backStack.concat([this.currentEntry, ...nearerForwardEntries.reverse()]);
+      return found;
+    }
+
+    this.backStack.push(this.currentEntry);
+    return target;
+  }
+
   async togglePreviousNote() {
     if (this.isRestoringHistory) return;
     this.syncCurrentWithActiveLeaf();
@@ -930,17 +1008,7 @@ module.exports = class NavigationStackPlugin extends Plugin {
       return;
     }
 
-    // Move along the stacks when the target is adjacent, so that repeated
-    // toggling does not pile A, B, A, B into the history.
-    if (this.backStack[this.backStack.length - 1]?.key === target.key) {
-      target = this.backStack.pop();
-      this.forwardStack.push(this.currentEntry);
-    } else if (this.forwardStack[this.forwardStack.length - 1]?.key === target.key) {
-      target = this.forwardStack.pop();
-      this.backStack.push(this.currentEntry);
-    } else {
-      this.backStack.push(this.currentEntry);
-    }
+    target = this.moveStacksToward(target);
 
     const openLeaf = this.findOpenLeaf(target);
     if (openLeaf) {
@@ -987,7 +1055,7 @@ module.exports = class NavigationStackPlugin extends Plugin {
         await leaf.setViewState(entry.viewState);
         this.navigationLeaf = leaf;
         this.app.workspace.setActiveLeaf(leaf, { focus: true });
-        await this.revealMarkdownInFileExplorer(file);
+        await this.revealMarkdownInFileExplorer(file, leaf);
       } else {
         // For non-markdown views: use ViewState restoration
         const leaf = this.getNavigationLeaf(entry.viewType);
