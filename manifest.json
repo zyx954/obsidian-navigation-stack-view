@@ -1,0 +1,9 @@
+{
+  "id": "navigation-stack-view",
+  "name": "Navigation Stack View",
+  "version": "0.2.0",
+  "minAppVersion": "1.5.7",
+  "description": "Show your back/forward navigation history as a clickable stack in the sidebar, jump to any entry, and toggle between the last two notes.",
+  "author": "Marshall",
+  "isDesktopOnly": false
+}
