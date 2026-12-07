@@ -1,4 +1,6 @@
-# Navigation Stack View
+# Navigation History
+
+*Formerly named Navigation Stack View. The plugin id `navigation-stack-view` is unchanged.*
 
 See your back/forward history as a list in the sidebar, and jump straight to any note in it.
 
@@ -52,7 +54,7 @@ The stack lives in memory only and is cleared when Obsidian restarts. The single
 
 ## Installation
 
-From Obsidian: **Settings → Community plugins → Browse**, search for "Navigation Stack View".
+From Obsidian: **Settings → Community plugins → Browse**, search for "Navigation History".
 
 Manual: download `main.js`, `manifest.json` and `styles.css` from the latest release into `<vault>/.obsidian/plugins/navigation-stack-view/`, then enable the plugin.
 

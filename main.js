@@ -811,7 +811,7 @@ module.exports = class NavigationStackPlugin extends Plugin {
     try {
       await explorerView.revealInFolder(file);
     } catch (error) {
-      console.error("Navigation Stack View: failed to sync File Explorer selection", error);
+      console.error("Navigation History: failed to sync File Explorer selection", error);
       return;
     }
 
@@ -1071,7 +1071,7 @@ module.exports = class NavigationStackPlugin extends Plugin {
           this.app.workspace.setActiveLeaf(leaf, { focus: true });
           this.navigationLeaf = leaf;
         } catch (error) {
-          console.error("Navigation Stack View: failed to restore ViewState", error);
+          console.error("Navigation History: failed to restore ViewState", error);
           new Notice(`Failed to restore navigation entry: ${entry.title}`);
           return;
         }
@@ -1079,7 +1079,7 @@ module.exports = class NavigationStackPlugin extends Plugin {
 
       this.setCurrentEntry(entry);
     } catch (error) {
-      console.error("Navigation Stack View: restore failed", error);
+      console.error("Navigation History: restore failed", error);
       new Notice("Failed to restore navigation target.");
     } finally {
       this.isRestoringHistory = false;
