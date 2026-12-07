@@ -2,6 +2,8 @@
 
 See your back/forward history as a list in the sidebar, and jump straight to any note in it.
 
+![Demo](assets/demo.gif)
+
 ![Screenshot](assets/screenshot.png)
 
 - **Visible history**: a sidebar panel shows the notes you can go back to, the current note and the notes you can go forward to.
